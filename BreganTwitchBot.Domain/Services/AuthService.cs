@@ -80,12 +80,12 @@ namespace BreganTwitchBot.Domain.Services
 
         public async Task<LoginUserResponse> RefreshToken(string userRefreshToken)
         {
-            Log.Information($"Refreshing token {userRefreshToken}");
+            Log.Information("Refreshing token");
             var refreshToken = await _context.UserRefreshTokens.FirstOrDefaultAsync(t => t.Token == userRefreshToken);
 
             if (refreshToken == null)
             {
-                Log.Information($"Token not found for refresh token {userRefreshToken}");
+                Log.Information("Refresh token not found");
                 throw new KeyNotFoundException("Token not found");
             }
 
