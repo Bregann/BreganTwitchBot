@@ -55,11 +55,13 @@ using Serilog;
 using System.Text;
 using TwitchLib.EventSub.Websockets.Extensions;
 
+// Sends the logs to Project Monitor once the settings, with its key, are loaded
+var projectMonitorSink = new ProjectMonitorSink();
+
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Async(x => x.File("/app/Logs/log.log", retainedFileCountLimit: null, rollingInterval: RollingInterval.Day))
     .WriteTo.Console()
-    .Enrich.WithProperty("Application", "BreganTwitchBot-Api" + (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development" ? "-Test" : ""))
-    .WriteTo.Seq("http://192.168.1.100:82")
+    .WriteTo.Sink(projectMonitorSink, ProjectMonitorSink.Batching)
     .CreateLogger();
 
 Log.Information("Logger Setup");
@@ -278,6 +280,7 @@ using (var scope = app.Services.CreateScope())
 
 var environmentalSettingHelper = app.Services.GetService<IEnvironmentalSettingHelper>()!;
 await environmentalSettingHelper.LoadEnvironmentalSettings();
+projectMonitorSink.Start(environmentalSettingHelper);
 
 // start everything
 var twitchApi = app.Services.GetRequiredService<ITwitchApiConnection>();
@@ -324,3 +327,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+
+// Send what's left
+Log.CloseAndFlush();
